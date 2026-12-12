@@ -1,5 +1,7 @@
 # Verity
 
+[![Tests](https://github.com/Mohammed-Zakee/Verity/actions/workflows/tests.yml/badge.svg)](https://github.com/Mohammed-Zakee/Verity/actions/workflows/tests.yml)
+
 A business-review exploration project with a browser-driven collection API, keyword-based sentiment analysis, and a visual reporting interface.
 
 [Live interface](https://verity-orpin-omega.vercel.app/) · [Portfolio case study](https://mohammed-zakee.github.io/Portfolio/case-studies/verity.html)
