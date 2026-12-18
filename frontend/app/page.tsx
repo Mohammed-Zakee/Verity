@@ -5,9 +5,11 @@ import { useState, useRef, useEffect, useCallback } from 'react'
 import {
   Chart as ChartJS,
   ArcElement, Tooltip, Legend,
-  CategoryScale, LinearScale, PointElement, LineElement, Filler
+  CategoryScale, LinearScale, PointElement, LineElement, Filler,
+  type TooltipItem,
 } from 'chart.js'
 import { Doughnut, Line } from 'react-chartjs-2'
+import Link from 'next/link'
 
 ChartJS.register(ArcElement, Tooltip, Legend, CategoryScale, LinearScale, PointElement, LineElement, Filler)
 
@@ -64,9 +66,6 @@ function starsStr(rating: number | null) {
   if (!rating) return '—'
   return '⭐'.repeat(Math.round(rating)) + '☆'.repeat(5 - Math.round(rating))
 }
-function esc(s: string) {
-  return String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
-}
 function sentimentTagClass(label: string) {
   return { Positive: 'tag-pos', Negative: 'tag-neg', Mixed: 'tag-mix', Neutral: 'tag-neu' }[label] ?? 'tag-neu'
 }
@@ -103,46 +102,57 @@ async function downloadCSV(data: ScrapedData) {
 }
 
 async function downloadExcel(data: ScrapedData) {
-  const XLSX = await import('xlsx')
-  const wb   = XLSX.utils.book_new()
+  // write-excel-file only writes workbooks; it replaced the unmaintained npm build of SheetJS (xlsx),
+  // which has unpatched security advisories.
+  const { default: writeXlsxFile } = await import('write-excel-file/browser')
+  type Cell = string | number | null
+  const bold = (value: string) => ({ value, fontWeight: 'bold' as const })
+  const text = (v: unknown): Cell => (v === null || v === undefined ? null : typeof v === 'number' ? v : String(v))
 
   // Sheet 1 — Overview
   const overview = [
-    ['Verity Business Intelligence Report'],
-    ['Generated', data.scraped_at],
+    [bold('Verity Business Intelligence Report')],
+    ['Generated', text(data.scraped_at)],
     [],
-    ['Business Name', data.name],
-    ['Category',     data.category],
-    ['Address',      data.address],
-    ['Phone',        data.phone],
-    ['Website',      data.website],
-    ['Rating',       data.rating],
-    ['Review Count', data.review_count],
+    ['Business Name', text(data.name)],
+    ['Category',      text(data.category)],
+    ['Address',       text(data.address)],
+    ['Phone',         text(data.phone)],
+    ['Website',       text(data.website)],
+    ['Rating',        text(data.rating)],
+    ['Review Count',  text(data.review_count)],
     [],
-    ['Sentiment', 'Count'],
-    ['Positive',  data.sentiment_summary.labels.Positive],
-    ['Negative',  data.sentiment_summary.labels.Negative],
-    ['Mixed',     data.sentiment_summary.labels.Mixed],
-    ['Neutral',   data.sentiment_summary.labels.Neutral],
+    [bold('Sentiment'), bold('Count')],
+    ['Positive', data.sentiment_summary.labels.Positive],
+    ['Negative', data.sentiment_summary.labels.Negative],
+    ['Mixed',    data.sentiment_summary.labels.Mixed],
+    ['Neutral',  data.sentiment_summary.labels.Neutral],
   ]
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(overview), 'Overview')
 
   // Sheet 2 — Reviews
-  const reviewRows = [['Author','Date','Rating','Sentiment','AI Source','Text']]
-  data.reviews.forEach(r => reviewRows.push([r.author, r.date, String(r.rating??''), r.sentiment?.label, r.sentiment?.source??'keyword', r.text]))
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(reviewRows), 'Reviews')
+  const reviewRows = [
+    ['Author','Date','Rating','Sentiment','AI Source','Text'].map(bold),
+    ...data.reviews.map(r => [text(r.author), text(r.date), text(r.rating), text(r.sentiment?.label), r.sentiment?.source ?? 'keyword', text(r.text)]),
+  ]
 
   // Sheet 3 — Themes
-  const themeRows = [['Theme','Mentions','Positive','Negative']]
-  Object.entries(data.themes).forEach(([t,v]) => themeRows.push([t, String(v.mentions), String(v.positive), String(v.negative)]))
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(themeRows), 'Themes')
+  const themeRows = [
+    ['Theme','Mentions','Positive','Negative'].map(bold),
+    ...Object.entries(data.themes).map(([t, v]) => [t, v.mentions, v.positive, v.negative]),
+  ]
 
   // Sheet 4 — Rating Timeline
-  const tlRows = [['Month','Avg Rating','Review Count']]
-  data.timeline.forEach(t => tlRows.push([t.month, String(t.avg_rating), String(t.count)]))
-  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(tlRows), 'Timeline')
+  const tlRows = [
+    ['Month','Avg Rating','Review Count'].map(bold),
+    ...data.timeline.map(t => [t.month, t.avg_rating, t.count]),
+  ]
 
-  XLSX.writeFile(wb, `verity_${data.company}.xlsx`)
+  await writeXlsxFile([
+    { data: overview,   sheet: 'Overview' },
+    { data: reviewRows, sheet: 'Reviews' },
+    { data: themeRows,  sheet: 'Themes' },
+    { data: tlRows,     sheet: 'Timeline' },
+  ]).toFile(`verity_${data.company}.xlsx`)
 }
 
 async function downloadPDF(data: ScrapedData) {
@@ -286,8 +296,8 @@ export default function HomePage() {
       if (!res.ok || json.error) throw new Error(json.error || 'Scrape failed')
       setData(json)
       stopProgress(true)
-    } catch (err: any) {
-      setError(err.message || 'Unknown error')
+    } catch (err: unknown) {
+      setError(err instanceof Error && err.message ? err.message : 'Unknown error')
       stopProgress(false)
     }
   }
@@ -360,7 +370,7 @@ export default function HomePage() {
 
   const donutOptions = {
     cutout: '72%', plugins: { legend: { display: false }, tooltip: {
-      callbacks: { label: (c: any) => ` ${c.label}: ${c.raw} reviews` }
+      callbacks: { label: (c: TooltipItem<'doughnut'>) => ` ${c.label}: ${c.raw} reviews` }
     }},
     animation: { duration: 1000 }
   } as const
@@ -373,7 +383,7 @@ export default function HomePage() {
     },
     plugins: { legend: { display: false }, tooltip: {
       backgroundColor: 'rgba(8,13,26,0.9)', borderColor: 'rgba(255,255,255,0.1)', borderWidth: 1,
-      callbacks: { label: (c: any) => ` ${c.parsed.y.toFixed(2)} ★  (${data?.timeline[c.dataIndex]?.count} reviews)` }
+      callbacks: { label: (c: TooltipItem<'line'>) => ` ${(c.parsed.y ?? 0).toFixed(2)} ★  (${data?.timeline[c.dataIndex]?.count} reviews)` }
     }},
     animation: { duration: 1200 }
   } as const
@@ -395,11 +405,11 @@ export default function HomePage() {
       {/* Header */}
       <header className="site-header">
         <div className="header-inner">
-          <a className="logo" href="/">
+          <Link className="logo" href="/">
             <span className="logo-hex">⬡</span>
             <span className="logo-text">VERITY</span>
             <span className="logo-badge">AI</span>
-          </a>
+          </Link>
           <span className="header-tag">Business Intelligence</span>
         </div>
       </header>
@@ -654,12 +664,15 @@ export default function HomePage() {
                       {r.photos && r.photos.length > 0 && (
                         <div className="rev-photos">
                           {r.photos.map((photoUrl, pIdx) => (
+                            // eslint-disable-next-line @next/next/no-img-element -- third-party review photos; next/image would proxy them through the server
                             <img
                               key={pIdx}
+                              loading="lazy"
+                              referrerPolicy="no-referrer"
                               src={photoUrl}
                               alt={`Review photo ${pIdx + 1}`}
                               className="rev-photo-thumb"
-                              onClick={() => window.open(photoUrl, '_blank')}
+                              onClick={() => window.open(photoUrl, '_blank', 'noopener,noreferrer')}
                             />
                           ))}
                         </div>

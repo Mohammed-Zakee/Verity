@@ -14,11 +14,11 @@ A single star rating does not explain recurring praise, complaints, or changes o
 
 ## Current implementation
 
-- **Frontend:** Next.js 14, React, TypeScript, Chart.js.
+- **Frontend:** Next.js 16, React 19, TypeScript, Chart.js.
 - **API:** Python, Flask, Flask-CORS.
 - **Collection:** Playwright with Chromium.
 - **Analysis:** custom positive/negative word sets, immediate-word negation handling, fixed label thresholds, theme matching, and word frequencies.
-- **Frontend exports:** JSON, CSV, Excel using SheetJS, and PDF using jsPDF.
+- **Frontend exports:** JSON, CSV, Excel (multi-sheet, via write-excel-file) and PDF (jsPDF).
 
 The current code uses a rule-based NLP engine. It does **not** call Hugging Face or SerpAPI; earlier descriptions of those integrations no longer describe this version.
 
@@ -34,7 +34,7 @@ flowchart LR
 
 ## Run locally
 
-Prerequisites: Python 3.11+ and a Node.js version compatible with the frontend package.
+Prerequisites: Python 3.11+ and Node.js 20.9 or newer.
 
 Start the API from the repository root:
 
@@ -59,10 +59,10 @@ Set `NEXT_PUBLIC_API_URL=http://localhost:5000` in `frontend/.env.local` before 
 ## Focused behavior checks
 
 ```sh
-python tests/test_sentiment.py
+python -m pytest -q tests        # or: python tests/test_sentiment.py
 ```
 
-Eight focused checks cover positive, negative, neutral, mixed, negated-positive, negated-negative, case/punctuation, and empty input. They load the analysis function without starting Flask, a browser, or a network request. These checks passed during the portfolio review; they are **not** a benchmark of real-world sentiment accuracy.
+Eight focused checks cover positive, negative, neutral, mixed, negated-positive, negated-negative, case/punctuation, and empty input. They load the analysis function without starting Flask, a browser, or a network request. `tests/test_api.py` adds four API contract checks (health, input validation, CORS preflight, and the root entry point) using Flask's test client. CI also lints, type-checks and builds the frontend. None of these are a benchmark of real-world sentiment accuracy.
 
 ## Repository guide
 
@@ -73,8 +73,10 @@ Eight focused checks cover positive, negative, neutral, mixed, negated-positive,
 | `backend/requirements.txt` | Python dependencies |
 | `Dockerfile` | Container deployment using the backend directory |
 | `tests/test_sentiment.py` | Standalone sentiment behavior checks |
+| `tests/test_api.py` | API contract checks with Flask's test client |
+| `app.py` | Root shim that loads `backend/app.py` |
 
-A root-level `app.py` and older static/template files also exist. The root Dockerfile uses `backend/`; this guide follows that API and the Next.js frontend.
+The root-level `app.py` is a small shim that loads `backend/app.py`, so hosts configured with `gunicorn app:app` from the repository root keep working. The older static HTML prototype (which called a `/scrape` route that no longer exists) has been removed.
 
 ## Trade-offs and limitations
 

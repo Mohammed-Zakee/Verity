@@ -26,7 +26,7 @@
 html { scroll-behavior: smooth; }
 
 body {
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-inter, 'Inter'), system-ui, sans-serif;
   background: var(--bg-deep);
   color: var(--text-1);
   min-height: 100vh;
@@ -153,14 +153,14 @@ body {
 .sbar-neg { background: linear-gradient(90deg, var(--red), #fca5a5); }
 .sbar-mix { background: linear-gradient(90deg, var(--amber), #fde68a); }
 .sbar-neu { background: linear-gradient(90deg, #94a3b8, #cbd5e1); }
-.sbar-cnt { font-size: 0.73rem; color: var(--text-3); width: 24px; text-align: right; font-family: 'JetBrains Mono', monospace; }
+.sbar-cnt { font-size: 0.73rem; color: var(--text-3); width: 24px; text-align: right; font-family: var(--font-mono, 'JetBrains Mono'), monospace; }
 
 /* RED FLAGS */
 .flag-item { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.75rem; }
-.flag-word { font-family: 'JetBrains Mono', monospace; font-size: 0.8rem; color: var(--red); width: 110px; flex-shrink: 0; font-weight: 600; }
+.flag-word { font-family: var(--font-mono, 'JetBrains Mono'), monospace; font-size: 0.8rem; color: var(--red); width: 110px; flex-shrink: 0; font-weight: 600; }
 .flag-track { flex: 1; height: 8px; background: rgba(255,255,255,0.07); border-radius: 999px; overflow: hidden; }
 .flag-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #dc2626, #f97316); box-shadow: 0 0 8px rgba(220,38,38,0.5); width: 0%; transition: width 1s ease; }
-.flag-cnt { font-size: 0.73rem; font-family: 'JetBrains Mono', monospace; color: var(--red); width: 32px; text-align: right; }
+.flag-cnt { font-size: 0.73rem; font-family: var(--font-mono, 'JetBrains Mono'), monospace; color: var(--red); width: 32px; text-align: right; }
 
 /* TIMELINE */
 .chart-wrap { position: relative; height: 220px; }
@@ -169,7 +169,7 @@ body {
 .theme-item { margin-bottom: 1rem; }
 .theme-hd { display: flex; justify-content: space-between; margin-bottom: 0.35rem; }
 .theme-name { font-size: 0.8rem; font-weight: 600; color: var(--text-2); }
-.theme-ct { font-size: 0.73rem; color: var(--text-3); font-family: 'JetBrains Mono', monospace; }
+.theme-ct { font-size: 0.73rem; color: var(--text-3); font-family: var(--font-mono, 'JetBrains Mono'), monospace; }
 .theme-track { height: 8px; background: rgba(255,255,255,0.06); border-radius: 999px; position: relative; overflow: hidden; }
 .theme-pos { position: absolute; left:0; top:0; bottom:0; border-radius: 999px; background: var(--green); opacity: 0.75; transition: width 1s ease; }
 .theme-neg { position: absolute; right:0; top:0; bottom:0; border-radius: 999px; background: var(--red); opacity: 0.75; transition: width 1s ease; }
@@ -181,7 +181,7 @@ body {
 .hours-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px,1fr)); gap: 0.6rem; }
 .hour-item { background: rgba(255,255,255,0.04); border: 1px solid var(--glass-border); border-radius: var(--radius-sm); padding: 0.6rem 0.9rem; display: flex; justify-content: space-between; }
 .hour-day { font-size: 0.8rem; font-weight: 600; color: var(--text-2); }
-.hour-time { font-size: 0.76rem; color: var(--text-3); font-family: 'JetBrains Mono', monospace; }
+.hour-time { font-size: 0.76rem; color: var(--text-3); font-family: var(--font-mono, 'JetBrains Mono'), monospace; }
 
 /* AI BADGE */
 .ai-badge { display: inline-flex; align-items: center; gap: 0.3rem; font-size: 0.6rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: rgba(168,85,247,0.12); border: 1px solid rgba(168,85,247,0.3); color: var(--purple); text-transform: uppercase; letter-spacing: 0.06em; }
